@@ -1,0 +1,417 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered creator account profile with UI language and storage tracking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "km"]
+        },
+        "defaultMode": {
+          "type": "string",
+          "enum": ["khmer_dub", "khmer_sub", "khmer_dub_sub", "dual_sub"]
+        },
+        "storageUsedBytes": {
+          "type": "number"
+        },
+        "totalProjects": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "preferredLanguage",
+        "defaultMode",
+        "storageUsedBytes",
+        "totalProjects",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative server-verified platform administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "Chinese-to-Khmer AI dubbing project metadata, processing status, transcript, and storage keys.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "extracting_audio",
+            "transcribing",
+            "translating",
+            "synthesizing_tts",
+            "syncing_audio",
+            "ready",
+            "rendering",
+            "completed",
+            "cancelled",
+            "error"
+          ]
+        },
+        "progress": {
+          "type": "number"
+        },
+        "statusMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "failedStep": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "dubbingMode": {
+          "type": "string",
+          "enum": ["khmer_dub", "khmer_sub", "khmer_dub_sub", "dual_sub"]
+        },
+        "originalVolume": {
+          "type": "number"
+        },
+        "khmerVolume": {
+          "type": "number"
+        },
+        "dualSubUseKhmerVoice": {
+          "type": "boolean"
+        },
+        "chineseTranscript": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "activeModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "r2SourceKey": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "r2AudioKey": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "r2SubtitleKey": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "r2OutputKey": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "storageProvider": {
+          "type": "string",
+          "enum": ["cloudflare_r2", "local_workspace"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "projectId",
+        "ownerUid",
+        "title",
+        "filename",
+        "stage",
+        "progress",
+        "statusMessage",
+        "dubbingMode",
+        "originalVolume",
+        "khmerVolume",
+        "dualSubUseKhmerVoice",
+        "durationSec",
+        "sizeBytes",
+        "storageProvider",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProjectSegment": {
+      "title": "ProjectSegment",
+      "description": "Synchronized dialogue segment containing Mandarin transcript, Khmer translation, timestamps, and TTS audio metadata.",
+      "type": "object",
+      "properties": {
+        "segmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "startTime": {
+          "type": "number"
+        },
+        "endTime": {
+          "type": "number"
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female"]
+        },
+        "voiceName": {
+          "type": "string",
+          "enum": ["Charon", "Fenrir", "Puck", "Kore", "Zephyr"]
+        },
+        "chineseText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "khmerText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "speed": {
+          "type": "number"
+        },
+        "audioStatus": {
+          "type": "string",
+          "enum": ["pending", "generating", "ready", "error"]
+        },
+        "audioDuration": {
+          "type": "number"
+        },
+        "audioSizeBytes": {
+          "type": "number"
+        },
+        "ttsProvider": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "r2ClipKey": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "segmentId",
+        "ownerUid",
+        "startTime",
+        "endTime",
+        "speaker",
+        "gender",
+        "voiceName",
+        "chineseText",
+        "khmerText",
+        "speed",
+        "audioStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ErrorLogEntry": {
+      "title": "ErrorLogEntry",
+      "description": "Recorded processing or storage error linked to a user project.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["logId", "ownerUid", "projectId", "step", "message", "resolved", "createdAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Admin-managed supported translation modes and upload limits.",
+      "type": "object",
+      "properties": {
+        "enabledModes": {
+          "type": "array"
+        },
+        "maxUploadSizeMb": {
+          "type": "number"
+        },
+        "defaultAnalysisModel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "defaultTtsProvider": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enabledModes",
+        "maxUploadSizeMb",
+        "defaultAnalysisModel",
+        "defaultTtsProvider",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles restricted to the profile owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role membership records."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User-owned video dubbing projects and pipeline history."
+    },
+    "/projects/{projectId}/segments/{segmentId}": {
+      "schema": { "$ref": "#/entities/ProjectSegment" },
+      "description": "Synchronized dialogue and Khmer TTS segments scoped to a parent video project."
+    },
+    "/errorLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ErrorLogEntry" },
+      "description": "Project pipeline failure records for retry and admin diagnostics."
+    },
+    "/platformConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global platform capabilities configured by admins."
+    }
+  }
+}

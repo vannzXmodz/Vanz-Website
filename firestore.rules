@@ -1,0 +1,464 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vansim123321@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDubbingMode(mode) {
+      return mode in ['khmer_dub', 'khmer_sub', 'khmer_dub_sub', 'dual_sub'];
+    }
+
+    function isValidStage(stage) {
+      return stage in [
+        'idle',
+        'extracting_audio',
+        'transcribing',
+        'translating',
+        'synthesizing_tts',
+        'syncing_audio',
+        'ready',
+        'rendering',
+        'completed',
+        'cancelled',
+        'error'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'preferredLanguage',
+          'defaultMode',
+          'storageUsedBytes',
+          'totalProjects',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'preferredLanguage',
+          'defaultMode',
+          'storageUsedBytes',
+          'totalProjects',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.preferredLanguage in ['en', 'km']
+        && isValidDubbingMode(data.defaultMode)
+        && data.storageUsedBytes is number && data.storageUsedBytes >= 0 && data.storageUsedBytes <= 1099511627776
+        && data.totalProjects is number && data.totalProjects >= 0 && data.totalProjects <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoProject(data, projectId) {
+      return data.keys().hasAll([
+          'projectId',
+          'ownerUid',
+          'title',
+          'filename',
+          'stage',
+          'progress',
+          'statusMessage',
+          'dubbingMode',
+          'originalVolume',
+          'khmerVolume',
+          'dualSubUseKhmerVoice',
+          'durationSec',
+          'sizeBytes',
+          'storageProvider',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'projectId',
+          'ownerUid',
+          'ownerEmail',
+          'title',
+          'filename',
+          'stage',
+          'progress',
+          'statusMessage',
+          'errorMessage',
+          'failedStep',
+          'dubbingMode',
+          'originalVolume',
+          'khmerVolume',
+          'dualSubUseKhmerVoice',
+          'chineseTranscript',
+          'activeModel',
+          'durationSec',
+          'width',
+          'height',
+          'sizeBytes',
+          'r2SourceKey',
+          'r2AudioKey',
+          'r2SubtitleKey',
+          'r2OutputKey',
+          'storageProvider',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.projectId == projectId
+        && isValidId(data.projectId)
+        && isValidId(data.ownerUid)
+        && (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 320))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255
+        && isValidStage(data.stage)
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.statusMessage is string && data.statusMessage.size() <= 500
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000))
+        && (!('failedStep' in data) || (data.failedStep is string && data.failedStep.size() <= 40))
+        && isValidDubbingMode(data.dubbingMode)
+        && data.originalVolume is number && data.originalVolume >= 0 && data.originalVolume <= 1
+        && data.khmerVolume is number && data.khmerVolume >= 0 && data.khmerVolume <= 1.5
+        && data.dualSubUseKhmerVoice is bool
+        && (!('chineseTranscript' in data) || (data.chineseTranscript is string && data.chineseTranscript.size() <= 50000))
+        && (!('activeModel' in data) || (data.activeModel is string && data.activeModel.size() <= 120))
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 43200
+        && (!('width' in data) || (data.width is number && data.width >= 0 && data.width <= 8192))
+        && (!('height' in data) || (data.height is number && data.height >= 0 && data.height <= 8192))
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 5368709120
+        && (!('r2SourceKey' in data) || (data.r2SourceKey is string && data.r2SourceKey.size() <= 500))
+        && (!('r2AudioKey' in data) || (data.r2AudioKey is string && data.r2AudioKey.size() <= 500))
+        && (!('r2SubtitleKey' in data) || (data.r2SubtitleKey is string && data.r2SubtitleKey.size() <= 500))
+        && (!('r2OutputKey' in data) || (data.r2OutputKey is string && data.r2OutputKey.size() <= 500))
+        && data.storageProvider in ['cloudflare_r2', 'local_workspace']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectSegment(data, segmentId) {
+      return data.keys().hasAll([
+          'segmentId',
+          'ownerUid',
+          'startTime',
+          'endTime',
+          'speaker',
+          'gender',
+          'voiceName',
+          'chineseText',
+          'khmerText',
+          'speed',
+          'audioStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'segmentId',
+          'ownerUid',
+          'startTime',
+          'endTime',
+          'speaker',
+          'gender',
+          'voiceName',
+          'chineseText',
+          'khmerText',
+          'speed',
+          'audioStatus',
+          'audioDuration',
+          'audioSizeBytes',
+          'ttsProvider',
+          'r2ClipKey',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.segmentId == segmentId
+        && isValidId(data.segmentId)
+        && isValidId(data.ownerUid)
+        && data.startTime is number && data.startTime >= 0
+        && data.endTime is number && data.endTime >= data.startTime
+        && data.speaker is string && data.speaker.size() >= 1 && data.speaker.size() <= 80
+        && data.gender in ['male', 'female']
+        && data.voiceName in ['Charon', 'Fenrir', 'Puck', 'Kore', 'Zephyr']
+        && data.chineseText is string && data.chineseText.size() <= 4000
+        && data.khmerText is string && data.khmerText.size() <= 4000
+        && data.speed is number && data.speed >= 0.5 && data.speed <= 2.0
+        && data.audioStatus in ['pending', 'generating', 'ready', 'error']
+        && (!('audioDuration' in data) || (data.audioDuration is number && data.audioDuration >= 0))
+        && (!('audioSizeBytes' in data) || (data.audioSizeBytes is number && data.audioSizeBytes >= 0))
+        && (!('ttsProvider' in data) || (data.ttsProvider is string && data.ttsProvider.size() <= 100))
+        && (!('r2ClipKey' in data) || (data.r2ClipKey is string && data.r2ClipKey.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidErrorLog(data, logId) {
+      return data.keys().hasAll([
+          'logId',
+          'ownerUid',
+          'projectId',
+          'step',
+          'message',
+          'resolved',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId',
+          'ownerUid',
+          'projectId',
+          'step',
+          'message',
+          'resolved',
+          'createdAt'
+        ])
+        && data.logId == logId
+        && isValidId(data.logId)
+        && isValidId(data.ownerUid)
+        && isValidId(data.projectId)
+        && data.step is string && data.step.size() >= 1 && data.step.size() <= 64
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.resolved is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.keys().hasAll([
+          'enabledModes',
+          'maxUploadSizeMb',
+          'defaultAnalysisModel',
+          'defaultTtsProvider',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enabledModes',
+          'maxUploadSizeMb',
+          'defaultAnalysisModel',
+          'defaultTtsProvider',
+          'updatedAt'
+        ])
+        && data.enabledModes is list
+        && data.enabledModes.size() >= 1
+        && data.enabledModes.size() <= 4
+        && data.enabledModes[0] is string
+        && data.maxUploadSizeMb is number && data.maxUploadSizeMb >= 10 && data.maxUploadSizeMb <= 2048
+        && data.defaultAnalysisModel is string && data.defaultAnalysisModel.size() >= 1 && data.defaultAnalysisModel.size() <= 100
+        && data.defaultTtsProvider is string && data.defaultTtsProvider.size() >= 1 && data.defaultTtsProvider.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    // Users collection (PII strict owner/admin isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'preferredLanguage',
+              'defaultMode',
+              'storageUsedBytes',
+              'totalProjects',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Admin membership records (immutable via client)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Video dubbing projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isSignedIn() && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(projectId)
+        && isVerifiedUser()
+        && incoming().ownerUid == request.auth.uid
+        && isValidVideoProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isVerifiedUser()
+        && isValidVideoProject(incoming(), projectId)
+        && incoming().projectId == existing().projectId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid
+            && existing().stage != 'completed'
+            && (
+              // Action: Pipeline progress & output sync
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'stage',
+                'progress',
+                'statusMessage',
+                'errorMessage',
+                'failedStep',
+                'chineseTranscript',
+                'activeModel',
+                'r2SourceKey',
+                'r2AudioKey',
+                'r2SubtitleKey',
+                'r2OutputKey',
+                'storageProvider',
+                'updatedAt'
+              ]) ||
+              // Action: Dubbing studio settings edit
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title',
+                'dubbingMode',
+                'originalVolume',
+                'khmerVolume',
+                'dualSubUseKhmerVoice',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isValidId(projectId) && isVerifiedUser() && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      // Synchronized segments subcollection (Master Gate checks parent project ownership)
+      match /segments/{segmentId} {
+        allow get: if isValidId(projectId) && isValidId(segmentId) && isSignedIn()
+          && (
+            resource == null ||
+            get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid ||
+            isAdmin()
+          );
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isValidId(projectId) && isValidId(segmentId) && isVerifiedUser()
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid
+          && incoming().ownerUid == request.auth.uid
+          && isValidProjectSegment(incoming(), segmentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(projectId) && isValidId(segmentId) && isVerifiedUser()
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && isValidProjectSegment(incoming(), segmentId)
+          && incoming().segmentId == existing().segmentId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'startTime',
+                'endTime',
+                'speaker',
+                'gender',
+                'voiceName',
+                'chineseText',
+                'khmerText',
+                'speed',
+                'audioStatus',
+                'audioDuration',
+                'audioSizeBytes',
+                'ttsProvider',
+                'r2ClipKey',
+                'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(projectId) && isValidId(segmentId) && isVerifiedUser()
+          && (get(/databases/$(database)/documents/projects/$(projectId)).data.ownerUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Pipeline error logs
+    match /errorLogs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (resource == null || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && incoming().ownerUid == request.auth.uid
+        && exists(/databases/$(database)/documents/projects/$(incoming().projectId))
+        && isValidErrorLog(incoming(), logId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(logId)
+        && isAdmin()
+        && isValidErrorLog(incoming(), logId)
+        && incoming().logId == existing().logId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['resolved']);
+      allow delete: if isAdmin();
+    }
+
+    // Platform configuration
+    match /platformConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isValidId(configId)
+        && isAdmin()
+        && isValidPlatformConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Startup connection validation probe
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

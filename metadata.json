@@ -1,0 +1,6 @@
+{
+  "name": "Chinese Video Khmer AI Dubbing",
+  "description": "AI-powered Chinese to Cambodian Khmer video translation, neural Khmer voice dubbing, subtitle timeline editor, and MP4 export studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
